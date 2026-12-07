@@ -58,9 +58,9 @@ def draw_office(screen, font, game):
 def draw_cameras(screen, font, game):
     screen.fill((10, 10, 10))
     room = game["camera"]
-    pygame.draw.rect(screen, ROOMS[room]["color"], CAMERAS)
-    pygame.draw.rect(screen, (200, 200, 200), CAMERAS, 3)
-    draw_text(screen, font, "CAM - " + room, CAMERAS.x + 20, CAMERAS.y + 15)
+    pygame.draw.rect(screen, ROOMS[room]["color"], CAMERA_VIEW)
+    pygame.draw.rect(screen, (200, 200, 200), CAMERA_VIEW, 3)
+    draw_text(screen, font, "CAM - " + room, CAMERA_VIEW.x + 20, CAMERA_VIEW.y + 15)
 
     for name, rect in CAMERA_BUTTONS.items():
         draw_button(screen, font, rect, name, name == room)
