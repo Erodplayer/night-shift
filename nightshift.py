@@ -4,22 +4,119 @@ WIDTH = 1920
 HEIGHT = 1080
 FPS = 60
 
+# the connecting rooms for the map
+ROOMS = {
+    "Stage": {"color": (70, 40, 90), "exits": ["Dining Hall", "Backstage"]},
+    "Dining Hall": {"color": (90, 65, 40), "exits": ["Stage", "Kitchen", "West Hall", "East Hall"]},
+    "Backstage": {"color": (45, 45, 55), "exits": ["Stage", "West Hall"]},
+    "Kitchen": {"color": (50, 80, 80), "exits": ["Dining Hall", "East Hall"]},
+    "West Hall": {"color": (45, 75, 45), "exits": ["Dining Hall", "Backstage", "Supply Closet", "Left Door"]},
+    "Supply Closet": {"color": (80, 50, 50), "exits": ["West Hall"]},
+    "East Hall": {"color": (45, 55, 90), "exits": ["Dining Hall", "Kitchen", "Right Door"]},
+    "Left Door": {"color": (30, 30, 30), "exits": ["West Hall"]},
+    "Right Door": {"color": (30, 30, 30), "exits": ["East Hall"]},
+}
+
+CAMERAS = ["Stage", "Dining Hall", "Backstage", "Kitchen", "West Hall", "Supply Closet", "East Hall"]
+CAMERA_VIEW = pygame.Rect(40, 80, 1200, 440)
+MONITOR_BUTTON = pygame.Rect(540, 640, 200, 50)
+
+def camera_buttons_make():
+    buttons = {}
+    x = 50
+    for name in CAMERAS:
+        buttons[name] = pygame.Rect(x, 540, 160, 50)
+        x +=  170
+    return buttons
+
+CAMERA_BUTTONS = camera_buttons_make()
+
+def new_game():
+    game = {
+        "monitor": False,
+        "camera": "Stage",
+    }
+    return game
+
+def draw_text(screen, font, text, x, y, color=(255, 255, 255)):
+    image = font.render(text, True, color)
+    screen.blit(image, (x, y))
+
+def draw_button(screen, font, rect, label, active=False):
+    if active:
+        color = (120, 120, 40)
+    else:
+        color = (60, 60, 70)
+    pygame.draw.rect(screen, color, rect)
+    pygame.draw.rect(screen, (200, 200, 200), rect, 2)
+    draw_text(screen, font, label, rect.x +10, rect.y + 15)
+
+def draw_office(screen, font, game):
+    screen.fill((25, 25, 35))
+    draw_text(screen, font, "Office", 590, 300)
+
+def draw_cameras(screen, font, game):
+    screen.fill((10, 10, 10))
+    room = game["camera"]
+    pygame.draw.rect(screen, ROOMS[room]["color"], CAMERAS)
+    pygame.draw.rect(screen, (200, 200, 200), CAMERAS, 3)
+    draw_text(screen, font, "CAM - " + room, CAMERAS.x + 20, CAMERAS.y + 15)
+
+    for name, rect in CAMERA_BUTTONS.items():
+        draw_button(screen, font, rect, name, name == room)
+
+
+def draw_game(screen, font, game):
+    if game["monitor"]:
+        draw_cameras(screen, font, game)
+    else:
+        draw_office(screen, font, game)
+
+    if game["monitor"]:
+        label = "Close Cameras"
+    else:
+        label = "Cameras (SPACE)"
+    draw_button(screen, font, MONITOR_BUTTON, label, game["monitor"])
+
+def handle_click(game, pos):
+    if MONITOR_BUTTON.collidepoint(pos):
+        game["monitor"] = not game["monitor"]
+    elif game["monitor"]:
+        for name, rect in CAMERA_BUTTONS.items():
+            if rect.collidepoint(pos):
+                game["camera"] = name
+
+def handle_key(game, key):
+    if key == pygame.K_SPACE:
+        game["monitor"] = not game["monitor"]
+
 def main():
     pygame.init()
     screen = pygame.display.set_mode((WIDTH, HEIGHT))
     pygame.display.set_caption("Night Shift")
     clock = pygame.Clock()
+    font = pygame.font.SysFont(None, 30)
+    game = new_game()
     running = True
     while running:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
+            elif event.type == pygame.KEYDOWN:
+                handle_key(game, event.key)
+            elif event.type == pygame.MOUSEBUTTONDOWN:
+                handle_click(game, event.pos)
 
-        screen.fill((25, 25, 35))
+        draw_game(screen, font, game)
         pygame.display.flip()
         clock.tick(FPS)
 
     pygame.quit()
 
 if __name__ == "__main__":
-    main()
+    import traceback
+    try:
+        main()
+    except Exception:
+            traceback.print_exc()
+            input("Press Ent close")
