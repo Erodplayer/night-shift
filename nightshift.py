@@ -4,7 +4,7 @@ import random
 WIDTH = 1280
 HEIGHT = 720
 FPS = 60
-HOUR_LENGTH = 7500      # milliseconds per in-game hour, full night (15000 is 90 seconds,, for testing 7500)
+HOUR_LENGTH = 15000      # milliseconds per in-game hour, full night (15000 is 90 seconds,, for testing 7500)
 POWER_DRAIN = 0.25      # % of drain per thing used during the night
 CLOCK_LABELS = ["12 AM", "1 AM", "2 AM", "3 AM", "4 AM", "5 AM", "6 AM"]
 
@@ -200,11 +200,12 @@ def draw_hud(screen, font, game, now):
     draw_text(screen, font, "Usage: " + str(get_power_usage(game)), 20, 50)
     draw_text(screen, font, CLOCK_LABELS[get_hour(game, now)], WIDTH - 120, 20)
 
-def draw_game(screen, font, game):
+def draw_game(screen, font, game, now):
     if game["monitor"]:
         draw_cameras(screen, font, game)
     else:
         draw_office(screen, font, game)
+    draw_hud(screen, font, game, now)
 
     if game["monitor"]:
         label = "Close Cameras"
@@ -242,6 +243,7 @@ def main():
     game = new_game()
     running = True
     while running:
+        dt = clock.tick(FPS) / 1000
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
@@ -251,11 +253,10 @@ def main():
                 handle_click(game, event.pos)
 
         now = pygame.time.get_ticks()
-        update_enemies(game, now)
+        update_game(game, now, dt)
 
-        draw_game(screen, font, game)
+        draw_game(screen, font, game, now)
         pygame.display.flip()
-        clock.tick(FPS)
 
     pygame.quit()
 
