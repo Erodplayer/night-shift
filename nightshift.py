@@ -1,4 +1,5 @@
-import pygame 
+import pygame
+import random
 
 WIDTH = 1280
 HEIGHT = 720
@@ -31,12 +32,36 @@ def camera_buttons_make():
 
 CAMERA_BUTTONS = camera_buttons_make()
 
+class Enemy:
+    def __init__(self, name, color, move_buffer):
+        self.name = name
+        self.color = color
+        self.move_buffer = move_buffer
+        self.room = "Stage"
+        self.last_move = 0
+
+    def ready_to_move(self, now):
+            return now - self.last_move >= self.move_buffer
+    
+    def move_to_random_room(self, now):
+        self.last_move = now
+        self.room = random.choice(ROOMS[self.room]["exits"])
+
 def new_game():
     game = {
         "monitor": False,
         "camera": "Stage",
+        "enemies": [
+            Enemy("Bird", (200, 50, 50), 7000),
+            Enemy("Enemy2", (90, 90, 220), 10000)
+        ],
     }
     return game
+
+def update_enemies(game, now):
+    for enemy in game["enemies"]:
+        if enemy.ready_to_move(now):
+            enemy.move_to_random_room(now)
 
 def draw_text(screen, font, text, x, y, color=(255, 255, 255)):
     image = font.render(text, True, color)
@@ -106,6 +131,9 @@ def main():
                 handle_key(game, event.key)
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 handle_click(game, event.pos)
+
+        now = pygame.time.get_ticks()
+        update_enemies(game, now)
 
         draw_game(screen, font, game)
         pygame.display.flip()
