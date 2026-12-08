@@ -21,6 +21,12 @@ ROOMS = {
 CAMERAS = ["Stage", "Dining Hall", "Backstage", "Kitchen", "West Hall", "Supply Closet", "East Hall"]
 CAMERA_VIEW = pygame.Rect(40, 80, 1200, 440)
 MONITOR_BUTTON = pygame.Rect(540, 640, 200, 50)
+LEFT_DOOR_AREA = pygame.Rect(60, 120, 200, 420)
+RIGHT_DOOR_AREA = pygame.Rect(1020, 120, 200, 420)
+LEFT_DOOR_BUTTON = pygame.Rect(60, 560, 200, 50)
+LEFT_LIGHT_BUTTON = pygame.Rect(60, 620, 200, 50)
+RIGHT_DOOR_BUTTON = pygame.Rect(1020, 560, 200, 50)
+RIGHT_LIGHT_BUTTON = pygame.Rect(1020, 620, 200, 50)
 
 def camera_buttons_make():
     buttons = {}
@@ -47,10 +53,18 @@ class Enemy:
         self.last_move = now
         self.room = random.choice(ROOMS[self.room]["exits"])
 
+    def retreat(self, now):
+            self.last_move = now
+            self.room = ROOMS[self.room]["exits"][0]
+
 def new_game():
     game = {
         "monitor": False,
         "camera": "Stage",
+        "left_door": False,
+        "right_door": False,
+        "left_light": False,
+        "right_light": False,
         "enemies": [
             Enemy("Enemy1", (200, 50, 50), 7000),
             Enemy("Enemy2", (90, 90, 220), 10000)
@@ -60,7 +74,21 @@ def new_game():
 
 def update_enemies(game, now):
     for enemy in game["enemies"]:
-        if enemy.ready_to_move(now):
+        if not enemy.ready_to_move(now):
+            continue    
+        if enemy.room == "Left Door":
+            if game["left_door"]:
+                enemy.retreat(now)
+            else:
+                print(enemy.name + " entered through left door")
+                enemy.retreat(now)
+        elif enemy.room == "Right Door":
+            if game["right_door"]:
+                enemy.retreat(now)
+            else:
+                print(enemy.name + " entered through right door")
+                enemy.retreat(now)
+        else:
             enemy.move_to_random_room(now)
 
 def draw_text(screen, font, text, x, y, color=(255, 255, 255)):
@@ -76,9 +104,38 @@ def draw_button(screen, font, rect, label, active=False):
     pygame.draw.rect(screen, (200, 200, 200), rect, 2)
     draw_text(screen, font, label, rect.x +10, rect.y + 15)
 
+def draw_door(screen, area, closed):
+    if closed:
+        pygame.draw.rect(screen, (110, 110, 125), area)
+    else:
+        pygame.draw.rect(screen, (5, 5, 10), area)
+    pygame.draw.rect(screen, (180, 180, 190), area, 4)
+
+def draw_invaded(screen, font, game, door_room, area):
+    for enemy in game["enemies"]:
+        if enemy.room == door_room:
+            pygame.draw.rect(screen, enemy.color, (area.x + 40, area.y + 100, 120, 220))
+            draw_text(screen, font, enemy.name, area.x + 50, area.y + 330)
+
 def draw_office(screen, font, game):
     screen.fill((25, 25, 35))
     draw_text(screen, font, "Office", 590, 300)
+    draw_door(screen, LEFT_DOOR_AREA, game["left_door"])
+    draw_door(screen, RIGHT_DOOR_AREA, game["right_door"])
+
+    if game["left_light"]:
+        pygame.draw.rect(screen, (240, 230, 150), LEFT_DOOR_AREA, 8)
+        if not game["left_door"]:
+            draw_invaded(screen, font, game, "Left Door", LEFT_DOOR_AREA)
+    if game["right_light"]:
+        pygame.draw.rect(screen, (240, 230, 150), RIGHT_DOOR_AREA, 8)
+        if not game["right_door"]:
+            draw_invaded(screen, font, game, "Right Door", RIGHT_DOOR_AREA)
+
+    draw_button(screen, font, LEFT_DOOR_BUTTON, "Left Door", game["left_door"])
+    draw_button(screen, font, LEFT_LIGHT_BUTTON, "Left Light", game["left_light"])
+    draw_button(screen, font, RIGHT_DOOR_BUTTON, "Right Door", game["right_door"])
+    draw_button(screen, font, RIGHT_LIGHT_BUTTON, "Right Light", game["right_light"])
 
 def draw_enemies(screen, font, game, room):
     x = CAMERA_VIEW.x + 100
@@ -119,6 +176,15 @@ def handle_click(game, pos):
         for name, rect in CAMERA_BUTTONS.items():
             if rect.collidepoint(pos):
                 game["camera"] = name
+    else:
+        if LEFT_DOOR_BUTTON.collidepoint(pos):
+            game["left_door"] = not game["left_door"]
+        elif LEFT_LIGHT_BUTTON.collidepoint(pos):
+            game["left_light"] = not game["left_light"]
+        elif RIGHT_DOOR_BUTTON.collidepoint(pos):
+            game["right_door"] = not game["right_door"]
+        elif RIGHT_LIGHT_BUTTON.collidepoint(pos):
+            game["right_light"] = not game["right_light"]
 
 def handle_key(game, key):
     if key == pygame.K_SPACE:
@@ -128,7 +194,7 @@ def main():
     pygame.init()
     screen = pygame.display.set_mode((WIDTH, HEIGHT))
     pygame.display.set_caption("Night Shift")
-    clock = pygame.Clock()
+    clock = pygame.time.Clock()
     font = pygame.font.SysFont(None, 30)
     game = new_game()
     running = True
