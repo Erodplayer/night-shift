@@ -2,7 +2,7 @@
 My attempt at making my own FNAF-style game in python
 
 ## Demo
-Demo Video:
+Demo Video: https://youtu.be/OokJt1W83gU
 
 ## GitHub Repository
 GitHub Repo: https://github.com/Erodplayer/night-shift
