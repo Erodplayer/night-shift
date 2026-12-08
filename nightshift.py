@@ -52,7 +52,7 @@ def new_game():
         "monitor": False,
         "camera": "Stage",
         "enemies": [
-            Enemy("Bird", (200, 50, 50), 7000),
+            Enemy("Enemy1", (200, 50, 50), 7000),
             Enemy("Enemy2", (90, 90, 220), 10000)
         ],
     }
@@ -80,12 +80,21 @@ def draw_office(screen, font, game):
     screen.fill((25, 25, 35))
     draw_text(screen, font, "Office", 590, 300)
 
+def draw_enemies(screen, font, game, room):
+    x = CAMERA_VIEW.x + 100
+    for enemy in game["enemies"]:
+        if enemy.room == room:
+            pygame.draw.rect(screen, enemy.color, (x, CAMERA_VIEW.y + 150, 100, 160))
+            draw_text(screen, font, enemy.name, x, CAMERA_VIEW.y + 320)
+            x += 150
+
 def draw_cameras(screen, font, game):
     screen.fill((10, 10, 10))
     room = game["camera"]
     pygame.draw.rect(screen, ROOMS[room]["color"], CAMERA_VIEW)
     pygame.draw.rect(screen, (200, 200, 200), CAMERA_VIEW, 3)
     draw_text(screen, font, "CAM - " + room, CAMERA_VIEW.x + 20, CAMERA_VIEW.y + 15)
+    draw_enemies(screen, font, game, room)
 
     for name, rect in CAMERA_BUTTONS.items():
         draw_button(screen, font, rect, name, name == room)
