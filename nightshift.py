@@ -60,9 +60,15 @@ class Enemy:
             self.last_move = now
             self.room = ROOMS[self.room]["exits"][0]
 
+    def reset(self, now):
+        self.room = "Stage"
+        self.last_move = now
+
 def new_game():
     game = {
         "monitor": False,
+        "game_state": "title",
+        "message": "",
         "camera": "Stage",
         "left_door": False,
         "right_door": False,
