@@ -4,6 +4,9 @@ import random
 WIDTH = 1280
 HEIGHT = 720
 FPS = 60
+HOUR_LENGTH = 7500      # milliseconds per in-game hour, full night (15000 is 90 seconds,, for testing 7500)
+POWER_DRAIN = 0.25      # % of drain per thing used during the night
+CLOCK_LABELS = ["12 AM", "1 AM", "2 AM", "3 AM", "4 AM", "5 AM", "6 AM"]
 
 # the connecting rooms for the map
 ROOMS = {
@@ -65,12 +68,40 @@ def new_game():
         "right_door": False,
         "left_light": False,
         "right_light": False,
+        "power": 100.0,
+        "start_time": 0,
         "enemies": [
             Enemy("Enemy1", (200, 50, 50), 7000),
             Enemy("Enemy2", (90, 90, 220), 10000)
         ],
     }
     return game
+
+def get_power_usage(game):
+    usage = 1                   # passive drain
+    if game["left_door"]:
+        usage += 1
+    if game["right_door"]:
+        usage += 1
+    if game["left_light"]:
+        usage += 1
+    if game["right_light"]:
+        usage += 1
+    if game["monitor"]:
+        usage += 1
+    return usage
+
+def get_hour(game, now):
+    hour = (now - game["start_time"]) // HOUR_LENGTH
+    if hour > 6:
+        hour = 6
+    return hour
+
+def update_game(game, now, dt):
+    game["power"] -= get_power_usage(game) * POWER_DRAIN * dt
+    if game["power"] < 0:
+        game["power"] = 0
+    update_enemies(game, now)
 
 def update_enemies(game, now):
     for enemy in game["enemies"]:
@@ -117,6 +148,14 @@ def draw_invaded(screen, font, game, door_room, area):
             pygame.draw.rect(screen, enemy.color, (area.x + 40, area.y + 100, 120, 220))
             draw_text(screen, font, enemy.name, area.x + 50, area.y + 330)
 
+def draw_enemies_in_room(screen, font, game, room):
+    x = CAMERA_VIEW.x + 100
+    for enemy in game["enemies"]:
+        if enemy.room == room:
+            pygame.draw.rect(screen, enemy.color, (x, CAMERA_VIEW.y + 150, 100, 160))
+            draw_text(screen, font, enemy.name, x, CAMERA_VIEW.y + 320)
+            x += 150
+
 def draw_office(screen, font, game):
     screen.fill((25, 25, 35))
     draw_text(screen, font, "Office", 590, 300)
@@ -156,6 +195,10 @@ def draw_cameras(screen, font, game):
     for name, rect in CAMERA_BUTTONS.items():
         draw_button(screen, font, rect, name, name == room)
 
+def draw_hud(screen, font, game, now):
+    draw_text(screen, font, "Power: " + str(int(game["power"])) + "%", 20, 20)
+    draw_text(screen, font, "Usage: " + str(get_power_usage(game)), 20, 50)
+    draw_text(screen, font, CLOCK_LABELS[get_hour(game, now)], WIDTH - 120, 20)
 
 def draw_game(screen, font, game):
     if game["monitor"]:
